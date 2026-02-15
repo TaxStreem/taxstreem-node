@@ -20,3 +20,15 @@ export interface FilingResponse {
   message: string;
   data?: any;
 }
+
+export interface VatFilingBatchPayload {
+  batchId: string;
+  payload: VatFilingPayload[];
+}
+
+export interface BatchFilingResponse {
+  status: string;
+  batchId: string;
+  message: string;
+  data?: any;
+}

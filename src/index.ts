@@ -3,6 +3,8 @@ import { FluxResource } from './services/flux';
 import { EncryptionService } from './services/encryption.service';
 
 export { TaxStreemConfig };
+export * from './interfaces/vat';
+
 
 export class TaxStreem {
   public flux: FluxResource;

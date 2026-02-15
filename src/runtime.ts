@@ -38,7 +38,7 @@ export class TaxStreemRuntime {
 
         const response = await fetch(url, fetchOptions);
 
-        if (!response.ok) {
+        if (!(response.status === 200 || response.status === 202)) {
             const errorData = await response.json().catch(() => ({}));
             if (this.config.debug) {
                 console.error(`[TaxStreem] - ERROR - `, response.status, errorData);
