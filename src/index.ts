@@ -4,6 +4,7 @@ import { EncryptionService } from './services/encryption.service';
 
 export { TaxStreemConfig };
 export * from './interfaces/vat';
+export * from './interfaces/wht';
 
 
 export class TaxStreem {
