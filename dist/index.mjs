@@ -5,6 +5,9 @@ var TaxStreemRuntime = class {
     this.baseUrl = "https://api.taxstreem.com/v1";
   }
   baseUrl;
+  get debug() {
+    return !!this.config.debug;
+  }
   async request(method, path, body) {
     const url = `${this.baseUrl}${path}`;
     const headers = {
@@ -20,25 +23,52 @@ var TaxStreemRuntime = class {
       const payload = JSON.stringify(body);
       fetchOptions.body = payload;
     }
-    if (this.config.debug) {
-      console.log(`HTTP Request: ${method} ${url}`);
-      if (body) {
-        console.log(`[TaxStreem] Body:`, JSON.stringify(body, null, 2));
+    const maxRetries = 3;
+    let lastError = null;
+    for (let attempt = 0; attempt <= maxRetries; attempt++) {
+      try {
+        if (this.config.debug) {
+          console.log(`HTTP Request (Attempt ${attempt + 1}/${maxRetries + 1}): ${method} ${url}`);
+          if (body && attempt === 0) {
+            console.log(`[TaxStreem] Body:`, JSON.stringify(body, null, 2));
+          }
+        }
+        const response = await fetch(url, fetchOptions);
+        if (!(response.status === 200 || response.status === 202)) {
+          const errorData = await response.json().catch(() => ({}));
+          const errorMessage = errorData.message || `TaxStreem Error: ${response.statusText}`;
+          if (this.config.debug) {
+            console.error(`[TaxStreem] - ERROR (Attempt ${attempt + 1}) - `, response.status, errorData);
+          }
+          const nonRetryableStatuses = [400, 401, 403, 404, 422];
+          if (nonRetryableStatuses.includes(response.status) || attempt === maxRetries) {
+            throw new Error(errorMessage);
+          }
+          lastError = new Error(errorMessage);
+        } else {
+          const data = await response.json();
+          if (this.config.debug) {
+            console.log(`[TaxStreem] Response:`, JSON.stringify(data, null, 2));
+          }
+          return data;
+        }
+      } catch (error) {
+        lastError = error;
+        if (attempt === maxRetries) break;
+        const nonRetryableStatuses = [400, 401, 403, 404, 422];
+        if (error.message && nonRetryableStatuses.some((status) => error.message.includes(status.toString()))) {
+          throw error;
+        }
       }
-    }
-    const response = await fetch(url, fetchOptions);
-    if (!(response.status === 200 || response.status === 202)) {
-      const errorData = await response.json().catch(() => ({}));
+      const baseDelay = 1e3;
+      const delay = Math.min(1e4, baseDelay * Math.pow(2, attempt));
+      const jitter = Math.random() * 200;
       if (this.config.debug) {
-        console.error(`[TaxStreem] - ERROR - `, response.status, errorData);
+        console.log(`[TaxStreem] Retrying in ${delay + jitter}ms...`);
       }
-      throw new Error(errorData.message || `TaxStreem Error: ${response.statusText}`);
+      await new Promise((resolve) => setTimeout(resolve, delay + jitter));
     }
-    const data = await response.json();
-    if (this.config.debug) {
-      console.log(`[TaxStreem] Response:`, JSON.stringify(data, null, 2));
-    }
-    return data;
+    throw lastError || new Error("Request failed after retries");
   }
 };
 
@@ -51,13 +81,37 @@ var FluxResource = class {
    * Submit a single VAT filing
    */
   async fileVatSingle(payload) {
+    if (this.runtime.debug) {
+      console.log(`{"event": "Sending out request, plan: FLUX","type": "VAT-Single"}`);
+    }
     return this.runtime.request("POST", "/flux/vat-filing/single", payload);
   }
   /**
    * Submit a batch of VAT filings
    */
   async fileVatBatch(payload) {
+    if (this.runtime.debug) {
+      console.log(`{"event": "Sending out request, plan: FLUX","type": "VAT-Batch"}`);
+    }
     return this.runtime.request("POST", "/flux/vat-filing/batch", payload);
+  }
+  /**
+   * Submit a single WHT filing
+   */
+  async fileWhtSingle(payload) {
+    if (this.runtime.debug) {
+      console.log(`{"event": "Sending out request, plan: FLUX","type": "WHT-Single"}`);
+    }
+    return this.runtime.request("POST", "/flux/wht-filing/single", payload);
+  }
+  /**
+   * Submit a batch of WHT filings
+   */
+  async fileWhtBatch(payload) {
+    if (this.runtime.debug) {
+      console.log(`{"event": "Sending out request, plan: FLUX","type": "WHT-Batch"}`);
+    }
+    return this.runtime.request("POST", "/flux/wht-filing/batch", payload);
   }
 };
 
