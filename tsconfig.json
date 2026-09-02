@@ -1,7 +1,8 @@
 {
   "compilerOptions": {
-    "moduleResolution": "node",
-    "esModuleInterop": false,
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "esModuleInterop": true
   },
   "include": ["src"]
 }
