@@ -1,12 +1,30 @@
+import crypto from 'crypto';
 import { TaxStreemError, TaxStreemValidationError, TaxStreemFieldError } from './errors';
 
 export interface TaxStreemConfig {
     apiKey: string;
     sharedSecret: string;
     debug?: boolean;
+    // TODO: default to true once Ayo confirms the canonical signing string
+    // (see PR/message to Ayo re: timestamp + "." + rawBody). Until then,
+    // signing is opt-in only — do not flip the default without confirmation.
+    signRequests?: boolean;
 }
 
 const NON_RETRYABLE_STATUSES = [400, 401, 402, 403, 404, 422];
+
+function buildSignaturePayload(timestamp: string, rawBody: string): string {
+    // UNCONFIRMED: exact canonical format is not specified anywhere in the
+    // Postman collection or portal docs — only that signing is HMAC-SHA256
+    // "over the payload using sharedSecret." This is a guess, currently
+    // pending confirmation from Ayo.
+    // TODO: confirm exact format with Chris/Ayo.
+    return `${timestamp}.${rawBody}`;
+}
+
+function generateHmacSignature(secret: string, message: string): string {
+    return crypto.createHmac('sha256', secret).update(message, 'utf8').digest('hex');
+}
 
 export class TaxStreemRuntime {
     private readonly baseUrl: string;
@@ -23,7 +41,7 @@ export class TaxStreemRuntime {
         const url = `${this.baseUrl}${path}`;
         const isFormData = body instanceof FormData;
 
-        const headers: Record<string, string> = {
+        const baseHeaders: Record<string, string> = {
             'x-api-key': this.config.apiKey,
             'User-Agent': 'TaxStreem-Node-SDK/1.0.0',
         };
@@ -33,22 +51,54 @@ export class TaxStreemRuntime {
         // the FormData instance itself. Setting it here breaks upload
         // parsing on the server, per the vendor-upload spec.
         if (!isFormData) {
-            headers['Content-Type'] = 'application/json';
+            baseHeaders['Content-Type'] = 'application/json';
         }
 
-        const fetchOptions: RequestInit = { method, headers };
-        if (body) {
-            fetchOptions.body = isFormData ? body : JSON.stringify(body);
-        }
+        // Computed once, reused for both the signature and the request body,
+        // so they can never silently diverge from two separate stringify calls.
+        // UNCONFIRMED: signing contract for multipart bodies is undocumented —
+        // rawBody is left empty for FormData rather than guessed.
+        const rawBody = body ? (isFormData ? '' : JSON.stringify(body)) : '';
 
         const maxRetries = 3;
         let lastError: TaxStreemError | null = null;
 
         for (let attempt = 0; attempt <= maxRetries; attempt++) {
+            // Signing is opt-in via config.signRequests (see TODO on the
+            // interface above) — per the docs, signature verification is
+            // an account-level feature, not a universal requirement, and
+            // the exact canonical string being signed is still unconfirmed.
+            // Timestamp/signature are generated fresh on every attempt when
+            // enabled, never hoisted outside this loop: reusing a stale
+            // timestamp across retries can fail signature-freshness checks
+            // on accounts with signing enabled — a bug that would only show
+            // up intermittently, under retry conditions.
+            let timestamp: string | undefined;
+            let signature: string | undefined;
+
+            if (this.config.signRequests) {
+                timestamp = Date.now().toString();
+                signature = generateHmacSignature(
+                    this.config.sharedSecret,
+                    buildSignaturePayload(timestamp, rawBody),
+                );
+            }
+
+            const headers: Record<string, string> = { ...baseHeaders };
+            if (this.config.signRequests && timestamp && signature) {
+                headers['x-timestamp'] = timestamp;
+                headers['x-signature'] = signature;
+            }
+
+            const fetchOptions: RequestInit = { method, headers };
+            if (body) {
+                fetchOptions.body = isFormData ? body : rawBody;
+            }
+
             if (this.config.debug) {
                 console.log(`HTTP Request (Attempt ${attempt + 1}/${maxRetries + 1}): ${method} ${url}`);
                 if (body && attempt === 0) {
-                    console.log(`[TaxStreem] Body:`, isFormData ? '<multipart/form-data>' : JSON.stringify(body, null, 2));
+                    console.log(`[TaxStreem] Body:`, isFormData ? '<multipart/form-data>' : rawBody);
                 }
             }
 
