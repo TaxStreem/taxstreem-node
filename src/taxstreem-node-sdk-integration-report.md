@@ -38,7 +38,7 @@ const client = new TaxStreem({
 
 ```typescript
 const result = await client.flux.fileVatSingle({
-  encryptedPayload: '...', // see 6 for how this is generated
+  encryptedPayload: '...', // see §6 for how this is generated
   filingId: 'filing_1',
   month: 1,
   year: 2026,
@@ -213,7 +213,7 @@ const client = new TaxStreem({
 });
 ```
 
-The SDK can generate `x-signature`/`x-timestamp` headers (HMAC-SHA256 using your shared secret) for accounts that have payload signature verification enabled. **This is currently gated behind `signRequests: false` by default, and should stay that way** until Ayo confirms the exact canonical string being signed. The current implementation guesses `timestamp + "." + rawRequestBody"` — this has been sent to Ayo for confirmation but is **not yet verified against the real API**.
+The SDK can generate `x-signature`/`x-timestamp` headers (HMAC-SHA256 using your shared secret) for accounts that have payload signature verification enabled. **This is currently gated behind `signRequests: false` by default, and should stay that way.** The current implementation guesses `timestamp + "." + rawRequestBody"` as the canonical signed string — this was sent to Ayo directly for confirmation and, as of this report, has not been answered. Do not treat this as "pending, imminent confirmation" — treat it as an open, unconfirmed item that stays off until someone follows up and gets a real answer.
 
 If you turn `signRequests: true` on before that's confirmed, and your TaxStreem account has signature verification enabled, requests may fail signature checks silently with a wrong-but-plausible-looking error.
 
@@ -242,7 +242,7 @@ In priority order:
 6. **No sandbox/environment switch** — `baseUrl` is hardcoded to production. Anyone integration-testing against this SDK right now is hitting the live API.
 7. **`dist/` is tracked in git despite being gitignored** — a pre-existing repo issue (files were committed before the `.gitignore` rule existed). Not fixed as part of this work; needs a separate, deliberate cleanup (`git rm -r --cached dist`) coordinated with the team, since it affects everyone pulling the repo.
 
-
+~~8. Two exposed API keys were found hardcoded in the team's exported Postman collection during the original handover.~~ **Resolved:** Ayo confirmed these are sandbox keys, not live/real credentials — no rotation needed, no action required here.
 
 ---
 
