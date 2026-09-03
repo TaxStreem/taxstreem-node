@@ -1,4 +1,5 @@
 import { createCipheriv, createHash, randomBytes } from 'crypto';
+import { TaxProMaxCredential } from '../interfaces/encryption';
 
 export class EncryptionService {
     private sharedSecret: string;
@@ -15,7 +16,7 @@ export class EncryptionService {
      * @returns A base64 encoded string containing IV, ciphertext, and tag
      */
     encryptTaxProMaxCredential(
-        tpmCred: Object,
+        tpmCred: TaxProMaxCredential,
     ): string {
         // Derive 32-byte key from sharedSecret
         const key = createHash("sha256").update(this.sharedSecret).digest();
