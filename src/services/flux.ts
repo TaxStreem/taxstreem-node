@@ -1,49 +1,14 @@
-import { TaxStreemRuntime } from '../runtime';
-import { VatFilingPayload, FilingResponse, VatFilingBatchPayload, BatchFilingResponse } from '../interfaces/vat';
-import { WhtFilingPayload, WhtFilingBatchPayload } from '../interfaces/wht';
+import { FluxApi } from '../generated';
+import type { RequestOptions, TaxStreemResponse } from '../runtime';
 
-
-export class FluxResource {
-    constructor(private readonly runtime: TaxStreemRuntime) { }
-
-    /**
-     * Submit a single VAT filing
-     */
-    async fileVatSingle(payload: VatFilingPayload): Promise<FilingResponse> {
-        if (this.runtime.debug) {
-            console.log(`{"event": "Sending out request, plan: FLUX","type": "VAT-Single"}`);
-        }
-        return this.runtime.request<FilingResponse>('POST', '/flux/vat-filing/single', payload);
-    }
-
-    /**
-     * Submit a batch of VAT filings
-     */
-    async fileVatBatch(payload: VatFilingBatchPayload): Promise<BatchFilingResponse> {
-        if (this.runtime.debug) {
-            console.log(`{"event": "Sending out request, plan: FLUX","type": "VAT-Batch"}`);
-        }
-        return this.runtime.request<BatchFilingResponse>('POST', '/flux/vat-filing/batch', payload);
-    }
-
-    /**
-     * Submit a single WHT filing
-     */
-    async fileWhtSingle(payload: WhtFilingPayload): Promise<FilingResponse> {
-        if (this.runtime.debug) {
-            console.log(`{"event": "Sending out request, plan: FLUX","type": "WHT-Single"}`);
-        }
-        return this.runtime.request<FilingResponse>('POST', '/flux/wht-filing/single', payload);
-    }
-
-    /**
-     * Submit a batch of WHT filings
-     */
-    async fileWhtBatch(payload: WhtFilingBatchPayload): Promise<BatchFilingResponse> {
-        if (this.runtime.debug) {
-            console.log(`{"event": "Sending out request, plan: FLUX","type": "WHT-Batch"}`);
-        }
-        return this.runtime.request<BatchFilingResponse>('POST', '/flux/wht-filing/batch', payload);
-    }
+/** Flux, with the method names of version 1 kept so existing code keeps working. */
+export class FluxResource extends FluxApi {
+  /** @deprecated Use vatSingle. */
+  fileVatSingle(payload: any, options?: RequestOptions): Promise<TaxStreemResponse> { return this.vatSingle(payload, options); }
+  /** @deprecated Use vatBatch. */
+  fileVatBatch(payload: any, options?: RequestOptions): Promise<TaxStreemResponse> { return this.vatBatch(payload, options); }
+  /** @deprecated Use whtSingle. */
+  fileWhtSingle(payload: any, options?: RequestOptions): Promise<TaxStreemResponse> { return this.whtSingle(payload, options); }
+  /** @deprecated Use whtBatch. */
+  fileWhtBatch(payload: any, options?: RequestOptions): Promise<TaxStreemResponse> { return this.whtBatch(payload, options); }
 }
-
