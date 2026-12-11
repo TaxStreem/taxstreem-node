@@ -1,16 +1,21 @@
 {
   "name": "@taxstreem/taxstreem-sdk",
-  "version": "1.0.2-beta.1",
-  "description": "TaxStreem API wrapper for Node",
-  "author": "TaxStreem <principalengineer@taxstreem.com> (https://taxstreem.com/docs)",
+  "version": "2.0.0",
+  "description": "The TaxStreem API for Node.js: filing, tax computation, invoices, e-invoicing, inventory, books and Connect",
+  "author": "TaxStreem (https://developer-portal.taxstreem.com)",
   "keywords": [
     "taxstreem",
-    "vat filing",
-    "vat returns",
-    "wht filing",
-    "wht returns",
+    "nigeria",
+    "tax",
+    "vat",
+    "wht",
+    "cit",
+    "pit",
     "nrs",
-    "firs"
+    "lirs",
+    "e-invoicing",
+    "inventory",
+    "accounting"
   ],
   "homepage": "https://github.com/TaxStreem/taxstreem-node",
   "bugs": "https://github.com/TaxStreem/taxstreem-node/issues",
@@ -34,11 +39,23 @@
     "clean": "rm -rf ./dist",
     "compile": "tsc -p tsconfig.esm.json && tsc -p ./tsconfig.cjs.json && tsc -p ./tsconfig.types.json",
     "prepare": "npm run build",
-    "prepublishOnly": "npm run build"
+    "prepublishOnly": "npm run build",
+    "test": "npm run build && node --test test/*.test.mjs",
+    "generate": "python3 scripts/generate.py"
   },
   "devDependencies": {
     "@types/node": "^25.2.3",
     "tsup": "^8.1.0",
     "typescript": "^5.5.2"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.mjs",
+      "require": "./dist/index.js"
+    }
   }
 }
