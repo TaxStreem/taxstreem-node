@@ -18,13 +18,19 @@ var TaxStreemError = class extends Error {
     this.body = body;
   }
 };
+function trimTrailingSlashes(value) {
+  let end = value.length;
+  while (end > 0 && value.charCodeAt(end - 1) === 47) end--;
+  return value.slice(0, end);
+}
 var RETRY_STATUSES = /* @__PURE__ */ new Set([429, 500, 502, 503, 504]);
 var VERSION = "2.0.0";
 var TaxStreemRuntime = class {
   constructor(config) {
     this.config = config;
     if (!config.apiKey) throw new Error("TaxStreem: an API key is needed (txsm_test_\u2026 or txsm_live_\u2026).");
-    this.baseUrl = (_nullishCoalesce(config.baseUrl, () => ( "https://api.taxstreem.com"))).replace(/\/+$/, "").replace(/\/v1$/, "");
+    const base = trimTrailingSlashes(_nullishCoalesce(config.baseUrl, () => ( "https://api.taxstreem.com")));
+    this.baseUrl = base.endsWith("/v1") ? base.slice(0, -3) : base;
     this.maxRetries = _nullishCoalesce(config.maxRetries, () => ( 2));
     this.timeoutMs = _nullishCoalesce(config.timeoutMs, () => ( 6e4));
     const f = _nullishCoalesce(config.fetch, () => ( globalThis.fetch));

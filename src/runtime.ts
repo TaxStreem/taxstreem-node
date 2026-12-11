@@ -64,6 +64,13 @@ interface Call {
   options: RequestOptions;
 }
 
+/** Drops trailing slashes in one pass (a regular expression here can run slowly on a long run of slashes). */
+function trimTrailingSlashes(value: string): string {
+  let end = value.length;
+  while (end > 0 && value.charCodeAt(end - 1) === 47) end--;
+  return value.slice(0, end);
+}
+
 const RETRY_STATUSES = new Set([429, 500, 502, 503, 504]);
 const VERSION = '2.0.0';
 
@@ -75,7 +82,8 @@ export class TaxStreemRuntime {
 
   constructor(private readonly config: TaxStreemConfig) {
     if (!config.apiKey) throw new Error('TaxStreem: an API key is needed (txsm_test_… or txsm_live_…).');
-    this.baseUrl = (config.baseUrl ?? 'https://api.taxstreem.com').replace(/\/+$/, '').replace(/\/v1$/, '');
+    const base = trimTrailingSlashes(config.baseUrl ?? 'https://api.taxstreem.com');
+    this.baseUrl = base.endsWith('/v1') ? base.slice(0, -3) : base;
     this.maxRetries = config.maxRetries ?? 2;
     this.timeoutMs = config.timeoutMs ?? 60_000;
     const f = config.fetch ?? (globalThis as any).fetch;
